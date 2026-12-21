@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0c11">
+  <title>Prism · Neural Style Studio</title>
+  <meta name="description" content="Explore 24 VGG-19 style transfers. Slide between a photo and a painting, replay optimization and compare measured losses.">
+  <link rel="icon" href="mark.svg">
+  <link rel="preload" href="fonts/space-grotesk.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="studio.css">
+  <script defer src="runs.js"></script>
+  <script defer src="studio.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#studio"><img src="mark.svg" width="38" height="38" alt="">Prism</a>
+      <nav aria-label="Main">
+        <a href="#studio" aria-current="page"><i data-icon="controls"></i>Studio</a>
+        <a href="#gallery"><i data-icon="grid"></i>Gallery</a>
+        <a href="#method"><i data-icon="stack"></i>Method</a>
+      </nav>
+      <a class="github" href="https://github.com/PawarSnehil/neural-style-studio"><i data-icon="github"></i>GitHub<i data-icon="arrow"></i></a>
+    </div>
+  </header>
+  <noscript>Enable JavaScript to explore the saved style transfers.</noscript>
+  <main class="wrap">
+    <section id="studio" aria-labelledby="studio-title">
+      <div class="heading">
+        <h1 id="studio-title">Neural style transfer</h1>
+        <div class="actions">
+          <button id="shuffle" title="Random combination" aria-label="Random combination"><i data-icon="shuffle"></i><span>Shuffle</span></button>
+          <a class="button primary" id="save" title="Save image" aria-label="Save image" download><i data-icon="download"></i>Save image</a>
+        </div>
+      </div>
+      <div class="workspace">
+        <div class="preview panel">
+          <div class="toolstrip">
+            <div class="modes" role="group" aria-label="Preview mode">
+              <button data-mode="compare" aria-pressed="true"><i data-icon="split"></i>Compare</button>
+              <button data-mode="result" aria-pressed="false"><i data-icon="image"></i>Result</button>
+            </div>
+            <span class="size">800 × 480</span>
+            <button class="plain expand" id="zoom" title="Expand preview" aria-label="Expand preview"><i data-icon="expand"></i></button>
+          </div>
+          <div id="dock">
+            <div id="canvas" class="canvas" data-mode="compare">
+              <img id="after" alt="Neural style transfer result" draggable="false">
+              <img id="before" alt="Original photograph" draggable="false">
+              <span class="flag first">Original</span><span class="flag second" id="resultLabel">Stylized</span>
+              <div class="divider"><span><i data-icon="grab"></i></span></div>
+              <input type="range" id="compare" min="0" max="100" value="38" aria-label="Original image visible">
+              <p id="error" role="alert" hidden>Frame unavailable. Select another step or reload.</p>
+            </div>
+          </div>
+          <div class="timeline">
+            <button id="play" class="round" title="Replay optimization" aria-label="Replay optimization"><i data-icon="play"></i></button>
+            <div class="track">
+              <div class="spread"><label for="step">Optimization step</label><output id="stepLabel" for="step"></output></div>
+              <div class="scrub">
+                <div class="line"><div id="fill"></div></div>
+                <div id="dots"></div>
+                <input type="range" id="step" min="0" max="5" value="5">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="panel controls" aria-label="Style settings">
+          <div class="field">
+            <div class="spread"><h2 id="photoTitle"><i data-icon="image"></i>Source photo</h2></div>
+            <div class="photo-picker" id="photos" role="group" aria-labelledby="photoTitle"></div>
+          </div>
+          <div class="field art-field">
+            <h2 id="styleTitle"><i data-icon="palette"></i>Style reference</h2>
+            <div class="art-picker" id="paintings" role="group" aria-labelledby="styleTitle"></div>
+          </div>
+          <div class="field">
+            <div class="spread"><h2 id="weightTitle"><i data-icon="controls"></i>Style weight</h2><a class="info" href="#method" title="How style weights work" aria-label="How style weights work"><i data-icon="info"></i></a></div>
+            <div class="weights" id="weights" role="group" aria-labelledby="weightTitle">
+              <button data-weight="1.5">Subtle <span>1.5</span></button>
+              <button data-weight="35">Bold <span>35</span></button>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <p class="sr" role="status" id="current"></p>
+      <section class="panel metrics" aria-labelledby="metrics-title">
+        <div class="metrics-heading">
+          <h2 id="metrics-title"><i data-icon="pulse"></i>Run metrics</h2>
+          <span><b>VGG-19</b> · Saved checkpoints</span>
+        </div>
+        <div class="graphs" id="graphs"></div>
+        <p class="subtle">Choose a dot to inspect a saved step. Checkpoints are spaced evenly on each graph. <a href="#method">How to read the losses <i data-icon="arrow"></i></a></p>
+      </section>
+    </section>
+    <section id="gallery" aria-labelledby="gallery-title" hidden>
+      <div class="heading"><h1 id="gallery-title">Render gallery</h1>
+        <div class="weights" id="filter" role="group" aria-label="Gallery weight">
+          <button data-weight="1.5">Subtle <span>1.5</span></button>
+          <button data-weight="35">Bold <span>35</span></button>
+        </div>
+      </div>
+      <p class="lede">Three photos, four paintings and two style weights. Open any final frame to explore its six checkpoints.</p>
+      <div class="tiles" id="tiles"></div>
+    </section>
+    <section id="method" aria-labelledby="method-title" hidden>
+      <div class="heading"><h1 id="method-title">How it works</h1><a class="button" href="https://github.com/PawarSnehil/neural-style-studio/blob/main/transfer.py">View code <i data-icon="arrow"></i></a></div>
+      <p class="lede">Prism keeps the neural network fixed and changes the pixels in a photo. Each step tries to keep the scene recognizable while bringing its textures closer to a painting.</p>
+      <div class="examples panel" id="examples"></div>
+      <div class="explanation">
+        <article>
+          <h2>What changes during a run?</h2>
+          <p>PyTorch starts from the photograph. A frozen VGG-19 extracts features from it and the artwork. Adam then adjusts the RGB pixels for 120 steps. The convolution weights stay fixed and average pooling preserves smooth gradients.</p>
+          <p>Each photo and painting pair gets two independent runs. Bold gives the style term a weight of 35. Subtle uses 1.5. Both start from the same pixels. No opacity blending is used.</p>
+          <h2>What did the comparison show?</h2>
+          <p>At step 120, Bold reduced style loss and increased content loss in all 12 pairs compared with Subtle. The tiger’s stripes are a good place to see the trade-off. Across pairs, median style loss fell from 0.0876 to 0.0114 and median content loss rose from 0.1799 to 0.8371.</p>
+          <h2>Why use saved checkpoints?</h2>
+          <p>Rendering happens on a GPU. This site loads the measured losses and saved frames at steps 0, 4, 12, 28, 60 and 120. You can replay all 24 runs without installing PyTorch or uploading a photo.</p>
+          <p>For your own photos, follow the <a href="https://github.com/PawarSnehil/neural-style-studio#run-on-your-own-images">local instructions <i data-icon="arrow"></i></a>.</p>
+        </article>
+        <article class="panel losses">
+          <h2>Reading the metrics</h2>
+          <h3>Content loss</h3>
+          <p>The relative squared error in the spatial features at relu4_2. It starts at zero. A rise means the result is moving away from the original scene in this feature space.</p>
+          <h3>Style loss</h3>
+          <p>Five Gram matrices summarize which feature channels activate together. A lower relative error means these patterns resemble the painting more closely.</p>
+          <h3>Total loss</h3>
+          <p>Content + weight × style + 0.35 × variation. Variation penalizes sharp jumps between neighboring pixels. Compare this total within one run because the weights change its scale.</p>
+          <p class="note">A lower loss cannot tell you which image looks better. Look for distorted edges and lost details in the comparison view.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><span>Prism <span class="slash">/</span> Neural Style Studio</span><a href="https://github.com/PawarSnehil/neural-style-studio/blob/main/CREDITS.md">Image credits <i data-icon="arrow"></i></a></footer>
+  <dialog id="lightbox" aria-label="Expanded preview">
+    <div class="toolstrip"><strong id="zoomTitle"></strong><button class="plain expand" id="close" aria-label="Close expanded preview" autofocus><i data-icon="close"></i></button></div>
+    <div id="big"></div>
+  </dialog>
+</body>
+</html>
