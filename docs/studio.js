@@ -142,6 +142,11 @@ function displayFrame() {
     stop();
     $('canvas').classList.remove('loading');
     $('error').hidden = false;
+    if ($('error').querySelector('a')) return;
+    const link = document.createElement('a');
+    link.href = 'preview.jpg';
+    link.textContent = 'Open a saved comparison';
+    $('error').append(' ', link);
   };
   next.src = path;
   $('step').value = index;
@@ -266,3 +271,6 @@ function route() {
 window.addEventListener('hashchange', route);
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 route();
+
+// Leave the static example visible when startup fails or scripts are blocked.
+document.getElementById('startup').remove();
